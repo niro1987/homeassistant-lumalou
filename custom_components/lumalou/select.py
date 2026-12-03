@@ -12,15 +12,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
 
 from lumalou import (
-    Alarm,
     ClockFormat,
     Color,
     LightDuration,
     NapDuration,
-    PlaylistDuration,
     commands,
 )
 
@@ -41,15 +38,6 @@ _LIGHT_DURATION_OPTIONS = {
     "90 minutes": LightDuration.MIN_90,
     "Continuous": LightDuration.CONTINUOUS,
 }
-_PLAYLIST_DURATION_OPTIONS = {
-    "1 minute": PlaylistDuration.MIN_1,
-    "15 minutes": PlaylistDuration.MIN_15,
-    "30 minutes": PlaylistDuration.MIN_30,
-    "60 minutes": PlaylistDuration.MIN_60,
-    "90 minutes": PlaylistDuration.MIN_90,
-    "120 minutes": PlaylistDuration.MIN_120,
-    "Continuous": PlaylistDuration.CONTINUOUS,
-}
 _NAP_DURATION_OPTIONS = {
     "Inactive": NapDuration.INACTIVE,
     "1 minute": NapDuration.MIN_1,
@@ -63,19 +51,6 @@ _NAP_DURATION_OPTIONS = {
     "120 minutes": NapDuration.MIN_120,
     "150 minutes": NapDuration.MIN_150,
     "180 minutes": NapDuration.MIN_180,
-}
-_ALARM_OPTIONS = {
-    "Inactive": Alarm.INACTIVE,
-    "Active (no delay)": Alarm.ACTIVE,
-    "After 1 minute": Alarm.AFTER_1,
-    "After 15 minutes": Alarm.AFTER_15,
-    "After 30 minutes": Alarm.AFTER_30,
-    "After 45 minutes": Alarm.AFTER_45,
-    "After 60 minutes": Alarm.AFTER_60,
-    "After 75 minutes": Alarm.AFTER_75,
-    "After 90 minutes": Alarm.AFTER_90,
-    "After 105 minutes": Alarm.AFTER_105,
-    "After 120 minutes": Alarm.AFTER_120,
 }
 
 
@@ -101,14 +76,6 @@ _ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = (
         enum_cls=LightDuration,
         options_map=_LIGHT_DURATION_OPTIONS,
         command_fn=commands.set_light_duration,
-    ),
-    LumalouEnumSelectDescription(
-        key="playlistDuration",
-        name="Playlist duration",
-        unique_suffix="playlist_duration",
-        enum_cls=PlaylistDuration,
-        options_map=_PLAYLIST_DURATION_OPTIONS,
-        command_fn=commands.set_playlist_duration,
     ),
     LumalouEnumSelectDescription(
         key="napDuration",
@@ -138,7 +105,6 @@ async def async_setup_entry(
         [
             LumalouColorSelect(coordinator, address),
             LumalouClockFormatSelect(coordinator, address),
-            LumalouNapAlarmSelect(coordinator, address),
             *(
                 LumalouEnumSelect(coordinator, address, description)
                 for description in _ENUM_SELECTS
@@ -268,35 +234,3 @@ class LumalouEnumSelect(LumalouEntity, SelectEntity):
             refresh=False,
             optimistic_state=optimistic,
         )
-
-
-class LumalouNapAlarmSelect(LumalouEntity, SelectEntity, RestoreEntity):
-    """Configure the nap-time alarm delay (not reported in GLOBAL_STATE)."""
-
-    _attr_entity_category: ClassVar[EntityCategory] = EntityCategory.CONFIG
-    _attr_options: ClassVar[list[str]] = list(_ALARM_OPTIONS)
-
-    def __init__(self, coordinator: LumalouCoordinator, address: str) -> None:
-        """Initialize the nap alarm selector."""
-        super().__init__(coordinator, address)
-        self._attr_unique_id = f"{address.casefold()}_nap_alarm"
-        self._attr_name = "Nap alarm"
-        self._attr_current_option: str | None = None
-
-    async def async_added_to_hass(self) -> None:
-        """Restore the last selected nap alarm option across restarts."""
-        await super().async_added_to_hass()
-        if (
-            last_state := await self.async_get_last_state()
-        ) is not None and last_state.state in _ALARM_OPTIONS:
-            self._attr_current_option = last_state.state
-
-    async def async_select_option(self, option: str) -> None:
-        """Send the nap alarm setting to the device."""
-        alarm = _ALARM_OPTIONS[option]
-        await self.coordinator.async_send_sequence(
-            commands.set_nap_alarm(alarm),
-            refresh=False,
-        )
-        self._attr_current_option = option
-        self.async_write_ha_state()

@@ -42,18 +42,6 @@ _SWITCHES: tuple[LumalouSwitchDescription, ...] = (
         ),
     ),
     LumalouSwitchDescription(
-        key="ready2RiseStatus",
-        name="Ready to rise",
-        unique_suffix="ready_to_rise",
-        command_fn=lambda _state, on: commands.set_r2r_status(on),
-    ),
-    LumalouSwitchDescription(
-        key="routineModeStatus",
-        name="Routine mode",
-        unique_suffix="routine_mode",
-        command_fn=lambda _state, on: commands.set_routine_status(on),
-    ),
-    LumalouSwitchDescription(
         key="routineMusicStatus",
         name="Routine music",
         unique_suffix="routine_music",

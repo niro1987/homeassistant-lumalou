@@ -6,32 +6,21 @@ The integration adds:
 
 - **Light**: Cloud backlight entity with on/off and brightness control, plus a
   separate **Light color** selector and **Light duration** selector.
-- **Media player**: Audio playback, source selection, and volume, plus a
-  **Playlist duration** selector.
+- **Media player**: Audio playback, source selection, and volume.
 - **Clock**: **Clock display** switch, **Clock brightness** slider (`0–9`),
-  **Clock format** selector (12-hour AM/PM or 24-hour), and a **Sync clock**
+  **Clock format** selector (12-hour AM/PM or 24-hour), and **Sync clock**
   button. The clock also syncs automatically on every BLE connection and every
   24 hours while connected.
-- **Sleep & Nap**: **Nap timer** selector, **Nap alarm** selector, **Nap timer**
-  binary sensor, **Ready to rise** switch, **Ready to rise alarm status**
-  sensor, and **Alarm ringing** binary sensor.
-- **Routines**: **Routine mode** switch, **Routine music**, **Task reward
+- **Sleep & Nap**: **Nap timer** selector and **Nap timer** binary sensor,
+  **Ready to rise alarm status** sensor, and **Alarm ringing** binary sensor.
+- **Routines**: **Routine music**, **Task reward
   sounds**, and **Routine reward sounds** switches, **Routine volume** slider
-  (`0–9`), and buttons to **Start routine**, **Complete routine step**,
-  **Previous routine step**, **Restart routine**, **Complete routine**, and
-  **Cancel routine**.
+  (`0–9`).
 - **Status sensors**: **Operation mode** and **Current stage** sensors.
 - **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
   `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,
   and weekly schedules.
-
-The `0.2.1-beta.2` test build includes temporary configuration buttons for
-testing the device-wide master power, global light state, direct cloud-backlight
-off, and LED brightness commands independently. These commands may affect the
-backlight or audio; they are diagnostic controls, not independent star-light
-controls. The existing **Light color** selector tests the separate color
-command.
 
 This project is independent and is not affiliated with or endorsed by Mattel or Fisher-Price.
 
