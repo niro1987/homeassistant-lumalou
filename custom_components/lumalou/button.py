@@ -57,16 +57,6 @@ async def async_setup_entry(
 
     diagnostic_buttons = (
         (
-            "Master power on (test)",
-            "master_power_on_test",
-            commands.set_global_on(True),
-        ),
-        (
-            "Master power off (test)",
-            "master_power_off_test",
-            commands.set_global_on(False),
-        ),
-        (
             "Global state lights on (test)",
             "global_state_lights_on_test",
             commands.set_global_state(lights_on=1),
