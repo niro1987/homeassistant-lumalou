@@ -1,0 +1,263 @@
+set_music_playlist:
+  name: Set music playlist
+  description: Configure the custom music playlist (up to 12 songs).
+  target:
+    device:
+      integration: lumalou
+  fields:
+    songs:
+      name: Songs
+      description: List of song names (e.g. SLEEP_BABY_SLEEP, PINK_NOISE) or numeric IDs (1-18).
+      required: true
+      example:
+        - SLEEP_BABY_SLEEP
+        - HOUR_GLASS
+        - PINK_NOISE
+      selector:
+        object:
+
+set_day_routine:
+  name: Set day routine
+  description: Configure a bedtime routine for a specific day of the week.
+  target:
+    device:
+      integration: lumalou
+  fields:
+    day:
+      name: Day
+      description: Day of the week.
+      required: true
+      selector:
+        select:
+          options:
+            - sunday
+            - monday
+            - tuesday
+            - wednesday
+            - thursday
+            - friday
+            - saturday
+    time:
+      name: Start time
+      description: Optional scheduled start time (leave empty to unset).
+      required: false
+      selector:
+        time:
+    steps:
+      name: Steps
+      description: List of routine steps, where each step is a list of task IDs (1-11), up to 12 tasks total.
+      required: true
+      example:
+        - [1]
+        - [3]
+        - [6]
+      selector:
+        object:
+
+set_ready_to_rise_times:
+  name: Set Ready to Rise times
+  description: Set the weekly Ready to Rise wake times. Omit a day to disable it.
+  target:
+    device:
+      integration: lumalou
+  fields:
+    sunday:
+      name: Sunday
+      selector:
+        time:
+    monday:
+      name: Monday
+      selector:
+        time:
+    tuesday:
+      name: Tuesday
+      selector:
+        time:
+    wednesday:
+      name: Wednesday
+      selector:
+        time:
+    thursday:
+      name: Thursday
+      selector:
+        time:
+    friday:
+      name: Friday
+      selector:
+        time:
+    saturday:
+      name: Saturday
+      selector:
+        time:
+    
+set_sleepy_times:
+  name: Set Sleepy times
+  description: Set the weekly Sleepy times. Omit a day to disable it.
+  target:
+    device:
+      integration: lumalou
+  fields:
+    sunday:
+      name: Sunday
+      selector:
+        time:
+    monday:
+      name: Monday
+      selector:
+        time:
+    tuesday:
+      name: Tuesday
+      selector:
+        time:
+    wednesday:
+      name: Wednesday
+      selector:
+        time:
+    thursday:
+      name: Thursday
+      selector:
+        time:
+    friday:
+      name: Friday
+      selector:
+        time:
+    saturday:
+      name: Saturday
+      selector:
+        time:
+
+set_ready_to_rise_alarms:
+  name: Set Ready to Rise alarms
+  description: Configure the Ready to Rise alarm mode for each day of the week and the alarm sound effect.
+  target:
+    device:
+      integration: lumalou
+  fields:
+    sunday:
+      name: Sunday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    monday:
+      name: Monday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    tuesday:
+      name: Tuesday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    wednesday:
+      name: Wednesday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    thursday:
+      name: Thursday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    friday:
+      name: Friday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    saturday:
+      name: Saturday
+      default: INACTIVE
+      selector:
+        select:
+          options:
+            - INACTIVE
+            - ACTIVE
+            - AFTER_1
+            - AFTER_15
+            - AFTER_30
+            - AFTER_45
+            - AFTER_60
+            - AFTER_75
+            - AFTER_90
+            - AFTER_105
+            - AFTER_120
+    sfx:
+      name: Sound effect ID
+      description: Alarm sound effect ID (0-15).
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 15
+          mode: box

@@ -155,6 +155,15 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
         if refresh:
             await self.async_request_refresh()
 
+    async def async_sync_time(self) -> None:
+        """Sync the device clock to Home Assistant's local time."""
+        async with self._command_lock:
+            client = self.client
+            if client is None or not client.connected:
+                client = await self._async_connect()
+            else:
+                await self._async_sync_client_time(client)
+
     async def async_shutdown(self) -> None:
         """Close the active BLE session."""
         if self.client is not None:

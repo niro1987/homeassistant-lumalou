@@ -1,4 +1,4 @@
-"""Diagnostic buttons for Lumalou."""
+"""Button platform for Lumalou."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from homeassistant.const import CONF_ADDRESS, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from lumalou import commands
+from lumalou import RoutineControl, commands
 
 from .const import DOMAIN
 from .coordinator import LumalouCoordinator
@@ -22,10 +22,40 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up temporary diagnostic command buttons."""
+    """Set up Lumalou action and diagnostic buttons."""
     coordinator: LumalouCoordinator = hass.data[DOMAIN][entry.entry_id]
     address = entry.data[CONF_ADDRESS]
-    buttons = (
+
+    routine_buttons = (
+        ("Start routine", "start_routine", commands.start_routine_mode()),
+        (
+            "Complete routine step",
+            "routine_complete_task",
+            commands.routine_control(RoutineControl.COMPLETE_TASK),
+        ),
+        (
+            "Previous routine step",
+            "routine_prev_task",
+            commands.routine_control(RoutineControl.PREV_TASK),
+        ),
+        (
+            "Restart routine",
+            "routine_restart_sequence",
+            commands.routine_control(RoutineControl.RESTART_SEQUENCE),
+        ),
+        (
+            "Complete routine",
+            "routine_complete_sequence",
+            commands.routine_control(RoutineControl.COMPLETE_SEQUENCE),
+        ),
+        (
+            "Cancel routine",
+            "routine_cancel",
+            commands.routine_control(RoutineControl.CANCEL),
+        ),
+    )
+
+    diagnostic_buttons = (
         (
             "Master power on (test)",
             "master_power_on_test",
@@ -62,16 +92,49 @@ async def async_setup_entry(
             commands.set_led_brightness(9),
         ),
     )
+
     async_add_entities(
-        LumalouCommandTestButton(coordinator, address, name, unique_id, command)
-        for name, unique_id, command in buttons
+        [
+            LumalouSyncClockButton(coordinator, address),
+            *(
+                LumalouCommandButton(
+                    coordinator, address, name, unique_id, command, entity_category=None
+                )
+                for name, unique_id, command in routine_buttons
+            ),
+            *(
+                LumalouCommandButton(
+                    coordinator,
+                    address,
+                    name,
+                    unique_id,
+                    command,
+                    entity_category=EntityCategory.CONFIG,
+                )
+                for name, unique_id, command in diagnostic_buttons
+            ),
+        ]
     )
 
 
-class LumalouCommandTestButton(LumalouEntity, ButtonEntity):
-    """Send one Lumalou command for hardware testing."""
+class LumalouSyncClockButton(LumalouEntity, ButtonEntity):
+    """Sync the Lumalou clock to Home Assistant's current time."""
 
     _attr_entity_category: ClassVar[EntityCategory] = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: LumalouCoordinator, address: str) -> None:
+        """Initialize the sync clock button."""
+        super().__init__(coordinator, address)
+        self._attr_unique_id = f"{address.casefold()}_sync_clock"
+        self._attr_name = "Sync clock"
+
+    async def async_press(self) -> None:
+        """Sync the device clock."""
+        await self.coordinator.async_sync_time()
+
+
+class LumalouCommandButton(LumalouEntity, ButtonEntity):
+    """Send one Lumalou command."""
 
     def __init__(
         self,
@@ -80,13 +143,16 @@ class LumalouCommandTestButton(LumalouEntity, ButtonEntity):
         name: str,
         unique_id: str,
         command: bytes,
+        *,
+        entity_category: EntityCategory | None,
     ) -> None:
-        """Initialize a diagnostic command button."""
+        """Initialize a command button."""
         super().__init__(coordinator, address)
         self._command = command
         self._attr_unique_id = f"{address.casefold()}_{unique_id}"
         self._attr_name = name
+        self._attr_entity_category = entity_category
 
     async def async_press(self) -> None:
-        """Send only the selected diagnostic command."""
+        """Send the configured command."""
         await self.coordinator.async_send(self._command)
