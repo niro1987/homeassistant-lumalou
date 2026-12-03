@@ -29,7 +29,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=30)
-TIME_SYNC_INTERVAL = timedelta(hours=24)
+TIME_SYNC_INTERVAL = timedelta(hours=1)
 
 
 class _HomeAssistantBleakClient:
