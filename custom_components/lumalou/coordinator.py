@@ -23,7 +23,7 @@ from homeassistant.util import dt as dt_util
 
 import lumalou
 import lumalou.client as lumalou_client
-from lumalou import LumalouClient
+from lumalou import ClockFormat, LumalouClient, commands
 
 from .const import DOMAIN
 
@@ -99,6 +99,7 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
         self._command_lock = asyncio.Lock()
         self._state_generation = 0
         self._last_time_sync: float | None = None
+        self._clock_format: ClockFormat | None = None
         _LOGGER.debug("Coordinator initialized: address=%s", address)
 
     def _state_received(self, state: dict) -> None:
@@ -147,12 +148,46 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
             now.isoformat(),
         )
         await client.sync_time(now)
+        if self._clock_format is not None and self.data is not None:
+            _LOGGER.debug(
+                "Restoring configured clock format after time sync: "
+                "address=%s format=%s",
+                self.address,
+                self._clock_format.name,
+            )
+            await client.send(
+                commands.set_clock_settings(
+                    bool(self.data["clockDisplay"]),
+                    self.data["clockBrightness"],
+                    self._clock_format,
+                )
+            )
         self._last_time_sync = time.monotonic()
         _LOGGER.debug(
             "Clock sync completed after %.3fs: address=%s time=%s",
             time.monotonic() - started,
             self.address,
             now.isoformat(),
+        )
+
+    async def async_set_clock_format(self, clock_format: ClockFormat) -> None:
+        """Set and retain the configured clock format."""
+        self._clock_format = clock_format
+        if self.data is None:
+            raise UpdateFailed("Lumalou state is not available")
+        _LOGGER.debug(
+            "Setting configured clock format: address=%s format=%s",
+            self.address,
+            clock_format.name,
+        )
+        await self.async_send_sequence(
+            commands.set_clock_settings(
+                bool(self.data["clockDisplay"]),
+                self.data["clockBrightness"],
+                clock_format,
+            ),
+            refresh=False,
+            optimistic_state={"clockFormat": int(clock_format)},
         )
 
     async def _async_update_data(self) -> dict:

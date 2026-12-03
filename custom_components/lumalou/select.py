@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from lumalou import (
     ClockFormat,
@@ -95,7 +96,7 @@ class LumalouColorSelect(LumalouEntity, SelectEntity):
         )
 
 
-class LumalouClockFormatSelect(LumalouEntity, SelectEntity):
+class LumalouClockFormatSelect(LumalouEntity, SelectEntity, RestoreEntity):
     """Select the clock's 12-hour or 24-hour display format."""
 
     _attr_entity_category: ClassVar[EntityCategory] = EntityCategory.CONFIG
@@ -106,10 +107,30 @@ class LumalouClockFormatSelect(LumalouEntity, SelectEntity):
         super().__init__(coordinator, address)
         self._attr_unique_id = f"{address.casefold()}_clock_format"
         self._attr_name = "Clock format"
+        self._attr_current_option: str | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the configured clock format and apply it to the device."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is not None and last_state.state in _CLOCK_FORMAT_OPTIONS:
+            option = last_state.state
+            clock_format = _CLOCK_FORMAT_OPTIONS[option]
+        else:
+            clock_format = ClockFormat(self.coordinator.data["clockFormat"])
+            option = next(
+                option
+                for option, value in _CLOCK_FORMAT_OPTIONS.items()
+                if value == clock_format
+            )
+        self._attr_current_option = option
+        await self.coordinator.async_set_clock_format(clock_format)
 
     @property
     def current_option(self) -> str | None:
         """Return the currently configured clock format."""
+        if self._attr_current_option is not None:
+            return self._attr_current_option
         try:
             clock_format = ClockFormat(self.coordinator.data["clockFormat"])
         except ValueError:
@@ -125,17 +146,10 @@ class LumalouClockFormatSelect(LumalouEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Set the clock format without changing its display or brightness."""
-        state = self.coordinator.data
         clock_format = _CLOCK_FORMAT_OPTIONS[option]
-        await self.coordinator.async_send_sequence(
-            commands.set_clock_settings(
-                bool(state["clockDisplay"]),
-                state["clockBrightness"],
-                clock_format,
-            ),
-            refresh=False,
-            optimistic_state={"clockFormat": int(clock_format)},
-        )
+        await self.coordinator.async_set_clock_format(clock_format)
+        self._attr_current_option = option
+        self.async_write_ha_state()
 
 
 class LumalouEnumSelect(LumalouEntity, SelectEntity):
