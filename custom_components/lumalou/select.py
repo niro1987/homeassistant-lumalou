@@ -16,7 +16,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from lumalou import (
     ClockFormat,
     Color,
-    NapDuration,
     commands,
 )
 
@@ -29,22 +28,6 @@ _CLOCK_FORMAT_OPTIONS = {
     "12-hour (AM/PM)": ClockFormat.H12,
     "24-hour": ClockFormat.H24,
 }
-_NAP_DURATION_OPTIONS = {
-    "Inactive": NapDuration.INACTIVE,
-    "1 minute": NapDuration.MIN_1,
-    "15 minutes": NapDuration.MIN_15,
-    "30 minutes": NapDuration.MIN_30,
-    "45 minutes": NapDuration.MIN_45,
-    "60 minutes": NapDuration.MIN_60,
-    "75 minutes": NapDuration.MIN_75,
-    "90 minutes": NapDuration.MIN_90,
-    "105 minutes": NapDuration.MIN_105,
-    "120 minutes": NapDuration.MIN_120,
-    "150 minutes": NapDuration.MIN_150,
-    "180 minutes": NapDuration.MIN_180,
-}
-
-
 @dataclass(frozen=True, kw_only=True)
 class LumalouEnumSelectDescription:
     """Describe a state-backed enum selector."""
@@ -59,21 +42,7 @@ class LumalouEnumSelectDescription:
     optimistic_fn: Callable[[IntEnum], dict[str, Any]] | None = None
 
 
-_ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = (
-    LumalouEnumSelectDescription(
-        key="napDuration",
-        name="Nap timer",
-        unique_suffix="nap_duration",
-        enum_cls=NapDuration,
-        options_map=_NAP_DURATION_OPTIONS,
-        command_fn=commands.start_nap,
-        entity_category=None,
-        optimistic_fn=lambda duration: {
-            "napDuration": int(duration),
-            "napTimeStatus": 0 if duration == NapDuration.INACTIVE else 1,
-        },
-    ),
-)
+_ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = ()
 
 
 async def async_setup_entry(

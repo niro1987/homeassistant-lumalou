@@ -11,7 +11,6 @@ The integration adds:
   **Clock format** selector (12-hour AM/PM or 24-hour), and **Sync clock**
   button. The clock also syncs automatically on every BLE connection and every
   hour while connected.
-- **Sleep & Nap**: **Nap timer** selector.
 - **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
   `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,
