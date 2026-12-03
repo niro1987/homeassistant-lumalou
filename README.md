@@ -18,6 +18,24 @@ The integration adds:
 
 This project is independent and is not affiliated with or endorsed by Mattel or Fisher-Price.
 
+## Debug logging
+
+To collect the Lumalou, BLE connection, polling, and command details:
+
+```yaml
+logger:
+  default: info
+  logs:
+    custom_components.lumalou: debug
+    lumalou: debug
+    bleak: debug
+    bleak_retry_connector: debug
+```
+
+Restart Home Assistant after enabling this configuration. To include diagnostics
+for later analysis, download the full Home Assistant log rather than copying only
+messages shown in the Logbook.
+
 <!-- ha-marketplace:exclude-start -->
 ## Install from the Home Assistant [Marketplace](https://contributors.home-assistant.io/marketplace/)
 

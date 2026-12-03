@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -16,6 +17,8 @@ from lumalou import Alarm, Song, commands
 
 from .const import DOMAIN
 from .coordinator import LumalouCoordinator
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = (
     Platform.BUTTON,
@@ -231,17 +234,33 @@ def _register_services(hass: HomeAssistant) -> None:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up a Lumalou device from a config entry."""
-    coordinator = LumalouCoordinator(hass, entry.data[CONF_ADDRESS])
+    address = entry.data[CONF_ADDRESS]
+    _LOGGER.debug(
+        "Setting up Lumalou config entry: entry_id=%s address=%s",
+        entry.entry_id,
+        address,
+    )
+    coordinator = LumalouCoordinator(hass, address)
     await coordinator.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     entry.async_on_unload(coordinator.async_shutdown)
     _register_services(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _LOGGER.debug(
+        "Lumalou config entry setup complete: entry_id=%s address=%s",
+        entry.entry_id,
+        address,
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a Lumalou config entry."""
+    _LOGGER.debug(
+        "Unloading Lumalou config entry: entry_id=%s address=%s",
+        entry.entry_id,
+        entry.data[CONF_ADDRESS],
+    )
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     hass.data[DOMAIN].pop(entry.entry_id)
