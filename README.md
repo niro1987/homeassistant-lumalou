@@ -5,18 +5,13 @@ Control a Fisher-Price Lumalou (`gld09`) locally over Bluetooth Low Energy. The 
 The integration adds:
 
 - **Light**: Cloud backlight entity with on/off and brightness control, plus a
-  separate **Light color** selector and **Light duration** selector.
+  separate **Light color** selector.
 - **Media player**: Audio playback, source selection, and volume.
 - **Clock**: **Clock display** switch, **Clock brightness** slider (`0–9`),
   **Clock format** selector (12-hour AM/PM or 24-hour), and **Sync clock**
   button. The clock also syncs automatically on every BLE connection and every
   24 hours while connected.
-- **Sleep & Nap**: **Nap timer** selector and **Nap timer** binary sensor,
-  **Ready to rise alarm status** sensor, and **Alarm ringing** binary sensor.
-- **Routines**: **Routine music**, **Task reward
-  sounds**, and **Routine reward sounds** switches, **Routine volume** slider
-  (`0–9`).
-- **Status sensors**: **Operation mode** and **Current stage** sensors.
+- **Sleep & Nap**: **Nap timer** selector.
 - **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
   `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,

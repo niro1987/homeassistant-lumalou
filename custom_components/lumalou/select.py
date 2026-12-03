@@ -16,7 +16,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from lumalou import (
     ClockFormat,
     Color,
-    LightDuration,
     NapDuration,
     commands,
 )
@@ -29,14 +28,6 @@ _COLOR_OPTIONS = {color.name.replace("_", " ").title(): color for color in Color
 _CLOCK_FORMAT_OPTIONS = {
     "12-hour (AM/PM)": ClockFormat.H12,
     "24-hour": ClockFormat.H24,
-}
-_LIGHT_DURATION_OPTIONS = {
-    "1 minute": LightDuration.MIN_1,
-    "15 minutes": LightDuration.MIN_15,
-    "30 minutes": LightDuration.MIN_30,
-    "60 minutes": LightDuration.MIN_60,
-    "90 minutes": LightDuration.MIN_90,
-    "Continuous": LightDuration.CONTINUOUS,
 }
 _NAP_DURATION_OPTIONS = {
     "Inactive": NapDuration.INACTIVE,
@@ -69,14 +60,6 @@ class LumalouEnumSelectDescription:
 
 
 _ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = (
-    LumalouEnumSelectDescription(
-        key="lightDuration",
-        name="Light duration",
-        unique_suffix="light_duration",
-        enum_cls=LightDuration,
-        options_map=_LIGHT_DURATION_OPTIONS,
-        command_fn=commands.set_light_duration,
-    ),
     LumalouEnumSelectDescription(
         key="napDuration",
         name="Nap timer",

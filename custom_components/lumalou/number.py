@@ -46,15 +46,6 @@ _NUMBERS: tuple[LumalouNumberDescription, ...] = (
             ClockFormat(state["clockFormat"]),
         ),
     ),
-    LumalouNumberDescription(
-        key="routineVolume",
-        name="Routine volume",
-        unique_suffix="routine_volume",
-        min_value=0,
-        max_value=9,
-        step=1,
-        command_fn=lambda _state, value: commands.set_routine_volume(value),
-    ),
 )
 
 

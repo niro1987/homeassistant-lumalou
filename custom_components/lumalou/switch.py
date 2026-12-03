@@ -41,36 +41,6 @@ _SWITCHES: tuple[LumalouSwitchDescription, ...] = (
             ClockFormat(state["clockFormat"]),
         ),
     ),
-    LumalouSwitchDescription(
-        key="routineMusicStatus",
-        name="Routine music",
-        unique_suffix="routine_music",
-        command_fn=lambda state, on: commands.set_routine_music_status(
-            int(on),
-            state["taskRewardSfx"],
-            state["routineRewardSfx"],
-        ),
-    ),
-    LumalouSwitchDescription(
-        key="taskRewardSfx",
-        name="Task reward sounds",
-        unique_suffix="task_reward_sfx",
-        command_fn=lambda state, on: commands.set_routine_music_status(
-            state["routineMusicStatus"],
-            int(on),
-            state["routineRewardSfx"],
-        ),
-    ),
-    LumalouSwitchDescription(
-        key="routineRewardSfx",
-        name="Routine reward sounds",
-        unique_suffix="routine_reward_sfx",
-        command_fn=lambda state, on: commands.set_routine_music_status(
-            state["routineMusicStatus"],
-            state["taskRewardSfx"],
-            int(on),
-        ),
-    ),
 )
 
 

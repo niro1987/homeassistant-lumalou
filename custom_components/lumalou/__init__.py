@@ -18,13 +18,11 @@ from .const import DOMAIN
 from .coordinator import LumalouCoordinator
 
 PLATFORMS = (
-    Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.LIGHT,
     Platform.MEDIA_PLAYER,
     Platform.NUMBER,
     Platform.SELECT,
-    Platform.SENSOR,
     Platform.SWITCH,
 )
 
