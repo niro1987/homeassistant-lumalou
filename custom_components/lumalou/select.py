@@ -17,6 +17,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from lumalou import (
     ClockFormat,
     Color,
+    LightDuration,
     commands,
 )
 
@@ -29,6 +30,16 @@ _CLOCK_FORMAT_OPTIONS = {
     "12-hour (AM/PM)": ClockFormat.H12,
     "24-hour": ClockFormat.H24,
 }
+_LIGHT_DURATION_OPTIONS = {
+    "1 minute": LightDuration.MIN_1,
+    "15 minutes": LightDuration.MIN_15,
+    "30 minutes": LightDuration.MIN_30,
+    "60 minutes": LightDuration.MIN_60,
+    "90 minutes": LightDuration.MIN_90,
+    "Continuous": LightDuration.CONTINUOUS,
+}
+
+
 @dataclass(frozen=True, kw_only=True)
 class LumalouEnumSelectDescription:
     """Describe a state-backed enum selector."""
@@ -41,9 +52,20 @@ class LumalouEnumSelectDescription:
     command_fn: Callable[[IntEnum], bytes]
     entity_category: EntityCategory | None = EntityCategory.CONFIG
     optimistic_fn: Callable[[IntEnum], dict[str, Any]] | None = None
+    entity_registry_enabled_default: bool = True
 
 
-_ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = ()
+_ENUM_SELECTS: tuple[LumalouEnumSelectDescription, ...] = (
+    LumalouEnumSelectDescription(
+        key="lightDuration",
+        name="Light duration",
+        unique_suffix="light_duration",
+        enum_cls=LightDuration,
+        options_map=_LIGHT_DURATION_OPTIONS,
+        command_fn=commands.set_light_duration,
+        entity_registry_enabled_default=False,
+    ),
+)
 
 
 async def async_setup_entry(
@@ -167,6 +189,9 @@ class LumalouEnumSelect(LumalouEntity, SelectEntity):
         self._attr_unique_id = f"{address.casefold()}_{description.unique_suffix}"
         self._attr_name = description.name
         self._attr_entity_category = description.entity_category
+        self._attr_entity_registry_enabled_default = (
+            description.entity_registry_enabled_default
+        )
         self._attr_options = list(description.options_map)
 
     @property

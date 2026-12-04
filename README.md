@@ -7,6 +7,9 @@ The integration adds:
 - **Light**: Cloud backlight entity with on/off and brightness control, plus a
   separate **Light color** selector.
 - **Media player**: Audio playback, source selection, and volume.
+- **Diagnostic sensor**: Current operation mode reported by the Lumalou.
+- **Light duration**: Configuration selector, disabled by default, for setting
+  the backlight timeout.
 - **Clock**: **Clock display** switch, **Clock brightness** slider (`0–9`),
   **Clock format** selector (12-hour AM/PM or 24-hour), and **Sync clock**
   button. The clock also syncs automatically on every BLE connection and every
