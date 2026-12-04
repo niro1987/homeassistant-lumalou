@@ -128,15 +128,47 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
                 "and ensure a connectable Bluetooth adapter is nearby."
             )
 
-        self.client = LumalouClient(device, on_state=self._state_received)
-        await self.client.connect()
-        _LOGGER.debug(
-            "Lumalou library connected after %.3fs: address=%s",
-            time.monotonic() - started,
-            self.address,
-        )
-        await self._async_sync_client_time(self.client)
-        return self.client
+        client = LumalouClient(device, on_state=self._state_received)
+        self.client = client
+        try:
+            await client.connect()
+            _LOGGER.debug(
+                "Lumalou library connected after %.3fs: address=%s",
+                time.monotonic() - started,
+                self.address,
+            )
+            await self._async_sync_client_time(client)
+        except (
+            BleakError,
+            HomeAssistantError,
+            OSError,
+            TimeoutError,
+        ) + _LIBRARY_ERRORS:
+            await self._async_invalidate_client()
+            raise
+        return client
+
+    async def _async_invalidate_client(self) -> None:
+        """Drop a failed BLE client so the next operation starts a fresh session."""
+        client = self.client
+        self.client = None
+        self._last_time_sync = None
+        if client is None:
+            return
+
+        _LOGGER.debug("Invalidating BLE client: address=%s", self.address)
+        try:
+            await client.disconnect()
+        except (
+            BleakError,
+            HomeAssistantError,
+            OSError,
+            TimeoutError,
+        ) + _LIBRARY_ERRORS:
+            _LOGGER.exception(
+                "Failed to disconnect invalid BLE client: address=%s",
+                self.address,
+            )
 
     async def _async_sync_client_time(self, client: LumalouClient) -> None:
         """Sync time and record when the successful sync occurred."""
@@ -147,21 +179,30 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
             self.address,
             now.isoformat(),
         )
-        await client.sync_time(now)
-        if self._clock_format is not None and self.data is not None:
-            _LOGGER.debug(
-                "Restoring configured clock format after time sync: "
-                "address=%s format=%s",
-                self.address,
-                self._clock_format.name,
-            )
-            await client.send(
-                commands.set_clock_settings(
-                    bool(self.data["clockDisplay"]),
-                    self.data["clockBrightness"],
-                    self._clock_format,
+        try:
+            await client.sync_time(now)
+            if self._clock_format is not None and self.data is not None:
+                _LOGGER.debug(
+                    "Restoring configured clock format after time sync: "
+                    "address=%s format=%s",
+                    self.address,
+                    self._clock_format.name,
                 )
-            )
+                await client.send(
+                    commands.set_clock_settings(
+                        bool(self.data["clockDisplay"]),
+                        self.data["clockBrightness"],
+                        self._clock_format,
+                    )
+                )
+        except (
+            BleakError,
+            HomeAssistantError,
+            OSError,
+            TimeoutError,
+        ) + _LIBRARY_ERRORS:
+            await self._async_invalidate_client()
+            raise
         self._last_time_sync = time.monotonic()
         _LOGGER.debug(
             "Clock sync completed after %.3fs: address=%s time=%s",
@@ -199,46 +240,57 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
             self.address,
             was_connected,
         )
-        try:
-            async with self._command_lock:
-                client = self.client
-                if client is None or not client.connected:
-                    client = await self._async_connect()
-                elif (
-                    self._last_time_sync is None
-                    or time.monotonic() - self._last_time_sync
-                    >= TIME_SYNC_INTERVAL.total_seconds()
-                ):
-                    await self._async_sync_client_time(client)
-                state_generation = self._state_generation
-                _LOGGER.debug(
-                    "Requesting fresh Lumalou state: address=%s generation=%d timeout=10s",
-                    self.address,
-                    state_generation,
-                )
-                state = await client.request_state(timeout=10)
-                if self._state_generation == state_generation:
-                    _LOGGER.error(
-                        "Fresh-state notification missing; coordinator update will fail: "
-                        "address=%s generation=%d elapsed=%.3fs",
+        async with self._command_lock:
+            for attempt in range(2):
+                try:
+                    client = self.client
+                    if client is None or not client.connected:
+                        client = await self._async_connect()
+                    elif (
+                        self._last_time_sync is None
+                        or time.monotonic() - self._last_time_sync
+                        >= TIME_SYNC_INTERVAL.total_seconds()
+                    ):
+                        await self._async_sync_client_time(client)
+                    state_generation = self._state_generation
+                    _LOGGER.debug(
+                        "Requesting fresh Lumalou state: "
+                        "address=%s generation=%d timeout=10s attempt=%d",
                         self.address,
                         state_generation,
-                        time.monotonic() - started,
+                        attempt + 1,
                     )
-                    raise UpdateFailed("Lumalou did not return a fresh state")
-        except (
-            BleakError,
-            HomeAssistantError,
-            OSError,
-            TimeoutError,
-        ) + _LIBRARY_ERRORS as err:
-            _LOGGER.exception(
-                "State poll communication failure after %.3fs: address=%s was_connected=%s",
-                time.monotonic() - started,
-                self.address,
-                was_connected,
-            )
-            raise UpdateFailed(f"Unable to communicate with Lumalou: {err}") from err
+                    state = await client.request_state(timeout=10)
+                    if self._state_generation == state_generation or state is None:
+                        raise HomeAssistantError(
+                            "Lumalou did not return a fresh state"
+                        )
+                    break
+                except (
+                    BleakError,
+                    HomeAssistantError,
+                    OSError,
+                    TimeoutError,
+                ) + _LIBRARY_ERRORS as err:
+                    await self._async_invalidate_client()
+                    if attempt == 0:
+                        _LOGGER.warning(
+                            "State poll failed after %.3fs; reconnecting and "
+                            "retrying immediately: address=%s",
+                            time.monotonic() - started,
+                            self.address,
+                            exc_info=True,
+                        )
+                        continue
+                    _LOGGER.exception(
+                        "State poll failed after immediate reconnect attempt: "
+                        "address=%s was_connected=%s",
+                        self.address,
+                        was_connected,
+                    )
+                    raise UpdateFailed(
+                        f"Unable to communicate with Lumalou: {err}"
+                    ) from err
         if state is None:
             _LOGGER.error(
                 "State poll returned None after %.3fs: address=%s",
@@ -300,6 +352,7 @@ class LumalouCoordinator(DataUpdateCoordinator[dict]):
                         len(command),
                         command.hex(),
                     )
+                    await self._async_invalidate_client()
                     raise
                 _LOGGER.debug(
                     "Lumalou command %d/%d sent: address=%s elapsed=%.3fs",
