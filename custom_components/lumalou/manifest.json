@@ -12,10 +12,10 @@
   "codeowners": ["@niro1987"],
   "config_flow": true,
   "dependencies": ["bluetooth_adapters"],
-  "documentation": "https://github.com/niro1987/lumalou-home-assistant#readme",
+  "documentation": "https://github.com/niro1987/homeassistant-lumalou#readme",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/niro1987/lumalou-home-assistant/issues",
+  "issue_tracker": "https://github.com/niro1987/homeassistant-lumalou/issues",
   "loggers": ["lumalou", "custom_components.lumalou"],
   "requirements": ["lumalou==0.2.0"],
   "version": "0.2.1"
