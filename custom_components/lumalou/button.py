@@ -10,6 +10,8 @@ from homeassistant.const import CONF_ADDRESS, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from lumalou import RoutineControl, commands
+
 from .const import DOMAIN
 from .coordinator import LumalouCoordinator
 from .entity import LumalouEntity
@@ -23,7 +25,12 @@ async def async_setup_entry(
     """Set up Lumalou buttons."""
     coordinator: LumalouCoordinator = hass.data[DOMAIN][entry.entry_id]
     address = entry.data[CONF_ADDRESS]
-    async_add_entities([LumalouSyncClockButton(coordinator, address)])
+    async_add_entities(
+        [
+            LumalouSyncClockButton(coordinator, address),
+            LumalouCompleteRoutineTaskButton(coordinator, address),
+        ]
+    )
 
 
 class LumalouSyncClockButton(LumalouEntity, ButtonEntity):
@@ -40,3 +47,19 @@ class LumalouSyncClockButton(LumalouEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Sync the device clock."""
         await self.coordinator.async_sync_time()
+
+
+class LumalouCompleteRoutineTaskButton(LumalouEntity, ButtonEntity):
+    """Complete the current routine task and progress the routine."""
+
+    def __init__(self, coordinator: LumalouCoordinator, address: str) -> None:
+        """Initialize the complete routine task button."""
+        super().__init__(coordinator, address)
+        self._attr_unique_id = f"{address.casefold()}_complete_routine_task"
+        self._attr_name = "Complete routine task"
+
+    async def async_press(self) -> None:
+        """Complete the current routine task."""
+        await self.coordinator.async_send(
+            commands.routine_control(RoutineControl.COMPLETE_TASK)
+        )

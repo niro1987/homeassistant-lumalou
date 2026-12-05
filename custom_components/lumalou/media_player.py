@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from lumalou import Audio, Song, commands
 
-from .const import DOMAIN
+from .const import DOMAIN, SONG_NAMES
 from .coordinator import LumalouCoordinator
 from .entity import LumalouEntity
 
@@ -75,7 +75,7 @@ class LumalouMediaPlayer(LumalouEntity, MediaPlayerEntity):
             return None
         if song is Song.NO_SONG:
             return None
-        return song.name.replace("_", " ").title()
+        return SONG_NAMES.get(song.name, song.name.replace("_", " ").title())
 
     async def async_media_play(self) -> None:
         """Start the default sleep playlist."""

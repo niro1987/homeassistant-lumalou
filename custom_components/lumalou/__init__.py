@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 
 from lumalou import Alarm, Song, commands
 
-from .const import DOMAIN
+from .const import DOMAIN, SONG_NAMES
 from .coordinator import LumalouCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -79,9 +79,19 @@ def _parse_song_id(value: Any) -> int:
             return value
         raise ServiceValidationError(f"Song ID must be between 1 and 18, got {value}")
     if isinstance(value, str):
-        normalized = value.strip().upper().replace(" ", "_")
+        normalized_input = value.strip()
+        normalized = normalized_input.upper().replace(" ", "_")
         if normalized in Song.__members__ and Song[normalized] != Song.NO_SONG:
             return int(Song[normalized])
+        display_aliases = {
+            display_name.casefold(): enum_name
+            for enum_name, display_name in SONG_NAMES.items()
+        }
+        enum_name = display_aliases.get(normalized_input.casefold())
+        if enum_name is not None:
+            song = Song[enum_name]
+            if song != Song.NO_SONG:
+                return int(song)
     raise ServiceValidationError(f"Unknown song: {value}")
 
 

@@ -12,12 +12,12 @@ set_music_playlist:
           multiple: true
     songs:
       name: Songs
-      description: List of song names (e.g. SLEEP_BABY_SLEEP, PINK_NOISE) or numeric IDs (1-18).
+      description: List of song names (e.g. Sleep Baby Sleep, Pink Noise) or numeric IDs (1-18). Enum names such as SLEEP_BABY_SLEEP and PINK_NOISE are also accepted.
       required: true
       example:
-        - SLEEP_BABY_SLEEP
-        - HOUR_GLASS
-        - PINK_NOISE
+        - Sleep Baby Sleep
+        - Hour Glass
+        - Pink Noise
       selector:
         object:
 

@@ -2,6 +2,10 @@
 
 Control a Fisher-Price Lumalou (`gld09`) locally over Bluetooth Low Energy. The integration uses the [Lumalou Python library](https://github.com/stramanu/lumalou); it does not use a cloud service.
 
+See the [Lumalou owner's manual](owners-manual.pdf) for product information and device operation.
+
+For direct browser control, see the upstream project's [Lumalou live web app](https://lumalou.emanuelestrazzullo.dev/). It connects to the device locally using Web Bluetooth; use Chrome or Edge on desktop/Android, or Bluefy on iOS.
+
 The integration adds:
 
 - **Light**: Cloud backlight entity with on/off and brightness control, plus a
@@ -16,6 +20,8 @@ The integration adds:
   hour while connected, reapplying the saved clock format each time.
 - **Schedule switches**: **Routine mode** enables automatic routine starts, and
   **Ready to Rise** controls the device's Ready-to-Rise status.
+- **Routine control**: **Complete routine task** button advances the active
+  routine by completing its current task.
 - **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
   `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,
@@ -35,7 +41,7 @@ This project is independent and is not affiliated with or endorsed by Mattel or 
   from `0` to `100%`.
 - `number.*`: Set clock brightness from `0` to `9`.
 - `switch.*`: Turn the clock display, Routine mode, and Ready to Rise on or off.
-- `button.*`: Synchronize the Lumalou clock with Home Assistant's current time.
+- `button.*`: Synchronize the Lumalou clock or complete the current routine task.
 - `sensor.*`: Report the Lumalou's current operation mode.
 
 Entity names include the Lumalou device name. Use Home Assistant's **Developer
@@ -64,24 +70,24 @@ The examples below show JSON-compatible `data` payloads. Replace
 
 | ID | Song name |
 |---:|---|
-| 1 | `SLEEP_BABY_SLEEP` |
-| 2 | `HOUR_GLASS` |
-| 3 | `FRERE_JACQUES` |
-| 4 | `HOW_LOVELY_THE_EVENING` |
-| 5 | `TARREGA_LAGRIMA` |
-| 6 | `WHATS_THE_MATTER_DEAR` |
-| 7 | `SUO_GAN` |
-| 8 | `WATER_COLOR_DREAMS` |
-| 9 | `DANCE_OF_THE_JELLYFISH` |
-| 10 | `INSIDE_THE_BUBBLE` |
-| 11 | `PAPER_KITES` |
-| 12 | `CRICKETS_IN_SPACE` |
-| 13 | `PINK_NOISE` |
-| 14 | `OCEAN` |
-| 15 | `RAIN` |
-| 16 | `BROWN_NOISE` |
-| 17 | `NATURE` |
-| 18 | `HIGHWAY` |
+| 1 | Sleep Baby Sleep |
+| 2 | Hour Glass |
+| 3 | Frère Jacques |
+| 4 | How Lovely the Evening |
+| 5 | Tárrega Lágrima |
+| 6 | What's the Matter Dear |
+| 7 | Suo Gân |
+| 8 | Water Color Dreams |
+| 9 | Dance of the Jellyfish |
+| 10 | Inside the Bubble |
+| 11 | Paper Kites |
+| 12 | Crickets in Space |
+| 13 | Pink Noise |
+| 14 | Ocean |
+| 15 | Rain |
+| 16 | Brown Noise |
+| 17 | Nature |
+| 18 | Highway |
 
 `NO_SONG` is ID `0`, but it cannot be added to a playlist; it represents no
 currently selected song.
@@ -90,9 +96,9 @@ currently selected song.
 {
   "device_id": "lumalou_device_id",
   "songs": [
-    "SLEEP_BABY_SLEEP",
-    "HOUR_GLASS",
-    "PINK_NOISE"
+    "Sleep Baby Sleep",
+    "Hour Glass",
+    "Pink Noise"
   ]
 }
 ```
@@ -108,7 +114,7 @@ following payload uses numeric IDs instead:
 
 The media player's **source** selector chooses an audio mode, not an individual
 song. To play tracks configured here, select **Custom Playlist** as the media
-player source after setting the playlist. Individual songs such as `SUO_GAN`
+player source after setting the playlist. Individual songs such as `Suo Gân`
 are not selectable as media-player sources.
 
 ### Set a day routine
