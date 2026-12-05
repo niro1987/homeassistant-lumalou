@@ -300,3 +300,43 @@ set_ready_to_rise_alarms:
             - Alarm 14
             - Alarm 15
             - Alarm 16
+
+nap:
+  name: Nap
+  description: Start a nap timer using one of the website's preset durations.
+  fields:
+    device_id:
+      name: Device
+      description: Choose the Lumalou device or devices to control.
+      required: false
+      selector:
+        device:
+          integration: lumalou
+          multiple: true
+    duration:
+      name: Duration
+      description: Nap timer duration in minutes.
+      required: true
+      selector:
+        select:
+          options:
+            - label: 15 min
+              value: "15"
+            - label: 30 min
+              value: "30"
+            - label: 45 min
+              value: "45"
+            - label: 60 min
+              value: "60"
+            - label: 75 min
+              value: "75"
+            - label: 90 min
+              value: "90"
+            - label: 105 min
+              value: "105"
+            - label: 120 min
+              value: "120"
+            - label: 150 min
+              value: "150"
+            - label: 180 min
+              value: "180"

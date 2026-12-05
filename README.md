@@ -22,10 +22,15 @@ The integration adds:
   **Ready to Rise** controls the device's Ready-to-Rise status.
 - **Routine control**: **Complete routine task** button advances the active
   routine by completing its current task.
-- **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
-  `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
+- **Ready to Rise button**: **Toggle Ready to Rise** mirrors the remote button
+  and toggles the star-light status; the existing switch still sets it directly.
+- **Nap service**: `lumalou.nap` starts a nap timer using the website's 15–180
+  minute presets.
+- **Services**: `lumalou.nap`, `lumalou.set_music_playlist`,
+  `lumalou.set_day_routine`, `lumalou.set_ready_to_rise_times`,
+  `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,
-  and weekly schedules.
+  weekly schedules, and nap timers.
 
 This project is independent and is not affiliated with or endorsed by Mattel or Fisher-Price.
 
@@ -41,7 +46,8 @@ This project is independent and is not affiliated with or endorsed by Mattel or 
   from `0` to `100%`.
 - `number.*`: Set clock brightness from `0` to `9`.
 - `switch.*`: Turn the clock display, Routine mode, and Ready to Rise on or off.
-- `button.*`: Synchronize the Lumalou clock or complete the current routine task.
+- `button.*`: Synchronize the clock, complete the current routine task, or
+  toggle Ready to Rise like the device remote.
 - `sensor.*`: Report the Lumalou's current operation mode.
 
 Entity names include the Lumalou device name. Use Home Assistant's **Developer
@@ -62,6 +68,19 @@ Lumalou is configured, `device_id` may be omitted.
 The examples below show JSON-compatible `data` payloads. Replace
 `"lumalou_device_id"` with an actual Home Assistant device ID, or remove
 `device_id` for a single-device setup.
+
+### Start a nap
+
+`lumalou.nap` starts one of the nap timers shown on the Lumalou website. Set
+`duration` to one of `15`, `30`, `45`, `60`, `75`, `90`, `105`, `120`, `150`,
+or `180` minutes.
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "duration": 30
+}
+```
 
 ### Set a music playlist
 

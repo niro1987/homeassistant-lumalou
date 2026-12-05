@@ -13,7 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
-from lumalou import Alarm, Song, commands
+from lumalou import Alarm, NapDuration, Song, commands
 
 from .const import DOMAIN, SONG_NAMES
 from .coordinator import LumalouCoordinator
@@ -52,13 +52,27 @@ _SERVICE_SET_DAY_ROUTINE = "set_day_routine"
 _SERVICE_SET_R2R_TIMES = "set_ready_to_rise_times"
 _SERVICE_SET_SLEEPY_TIMES = "set_sleepy_times"
 _SERVICE_SET_R2R_ALARMS = "set_ready_to_rise_alarms"
+_SERVICE_NAP = "nap"
 _SERVICES = (
     _SERVICE_SET_PLAYLIST,
     _SERVICE_SET_DAY_ROUTINE,
     _SERVICE_SET_R2R_TIMES,
     _SERVICE_SET_SLEEPY_TIMES,
     _SERVICE_SET_R2R_ALARMS,
+    _SERVICE_NAP,
 )
+_NAP_DURATIONS = {
+    15: NapDuration.MIN_15,
+    30: NapDuration.MIN_30,
+    45: NapDuration.MIN_45,
+    60: NapDuration.MIN_60,
+    75: NapDuration.MIN_75,
+    90: NapDuration.MIN_90,
+    105: NapDuration.MIN_105,
+    120: NapDuration.MIN_120,
+    150: NapDuration.MIN_150,
+    180: NapDuration.MIN_180,
+}
 
 
 def _parse_time_tuple(value: Any) -> tuple[int, int] | None:
@@ -124,6 +138,20 @@ def _parse_sfx(value: Any) -> int:
         if normalized.isdigit():
             return _parse_sfx(int(normalized))
     raise ServiceValidationError(f"Unknown alarm sound effect: {value}")
+
+
+def _parse_nap_duration(value: Any) -> NapDuration:
+    """Parse a supported nap duration in minutes."""
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    if isinstance(value, int) and not isinstance(value, bool):
+        duration = _NAP_DURATIONS.get(value)
+        if duration is not None:
+            return duration
+    options = ", ".join(str(minutes) for minutes in _NAP_DURATIONS)
+    raise ServiceValidationError(
+        f"Nap duration must be one of {options} minutes, got {value}"
+    )
 
 
 def _parse_routine_task(value: Any) -> int:
@@ -234,6 +262,12 @@ def _register_services(hass: HomeAssistant) -> None:
         for coordinator in _resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
+    async def handle_nap(call: ServiceCall) -> None:
+        duration = _parse_nap_duration(call.data["duration"])
+        command = commands.start_nap(duration)
+        for coordinator in _resolve_coordinators(hass, call):
+            await coordinator.async_send_sequence(command, refresh=False)
+
     if not hass.services.has_service(DOMAIN, _SERVICE_SET_PLAYLIST):
         hass.services.async_register(
             DOMAIN,
@@ -293,6 +327,19 @@ def _register_services(hass: HomeAssistant) -> None:
                         for day in _DAYS
                     },
                     vol.Optional("sfx", default="Alarm 1"): vol.Any(int, str),
+                }
+            ),
+        )
+
+    if not hass.services.has_service(DOMAIN, _SERVICE_NAP):
+        hass.services.async_register(
+            DOMAIN,
+            _SERVICE_NAP,
+            handle_nap,
+            schema=vol.Schema(
+                {
+                    vol.Optional("device_id"): vol.Any(str, [str]),
+                    vol.Required("duration"): vol.Any(int, str),
                 }
             ),
         )

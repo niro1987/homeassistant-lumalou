@@ -29,6 +29,7 @@ async def async_setup_entry(
         [
             LumalouSyncClockButton(coordinator, address),
             LumalouCompleteRoutineTaskButton(coordinator, address),
+            LumalouToggleReadyToRiseButton(coordinator, address),
         ]
     )
 
@@ -62,4 +63,23 @@ class LumalouCompleteRoutineTaskButton(LumalouEntity, ButtonEntity):
         """Complete the current routine task."""
         await self.coordinator.async_send(
             commands.routine_control(RoutineControl.COMPLETE_TASK)
+        )
+
+
+class LumalouToggleReadyToRiseButton(LumalouEntity, ButtonEntity):
+    """Toggle the Ready to Rise star light like the device remote."""
+
+    def __init__(self, coordinator: LumalouCoordinator, address: str) -> None:
+        """Initialize the Ready to Rise button."""
+        super().__init__(coordinator, address)
+        self._attr_unique_id = f"{address.casefold()}_toggle_ready_to_rise"
+        self._attr_name = "Toggle Ready to Rise"
+
+    async def async_press(self) -> None:
+        """Toggle the Ready to Rise status."""
+        ready_to_rise = not bool(self.coordinator.data["ready2RiseStatus"])
+        await self.coordinator.async_send_sequence(
+            commands.set_r2r_status(ready_to_rise),
+            refresh=False,
+            optimistic_state={"ready2RiseStatus": int(ready_to_rise)},
         )
