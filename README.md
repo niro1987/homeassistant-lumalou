@@ -61,13 +61,22 @@ configure their schedules independently.
 
 ## Service usage
 
-The Lumalou services accept a `device_id` when more than one Lumalou is
-configured. Use the Device ID shown on the Lumalou device page. If only one
-Lumalou is configured, `device_id` may be omitted.
+The Lumalou services support Home Assistant `target` selection (such as
+`device_id`, `entity_id`, `area_id`, `floor_id`, or `label_id`) when more than
+one Lumalou is configured. If only one Lumalou is configured, `target` may be
+omitted.
 
-The examples below show JSON-compatible `data` payloads. Replace
-`"lumalou_device_id"` with an actual Home Assistant device ID, or remove
-`device_id` for a single-device setup.
+For example, in a YAML automation or script:
+
+```yaml
+action: lumalou.nap
+target:
+  device_id: lumalou_device_id
+data:
+  duration: 30
+```
+
+The examples below show JSON-compatible `data` payloads.
 
 ### Start a nap
 
@@ -77,7 +86,6 @@ or `180` minutes.
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "duration": 30
 }
 ```
@@ -113,7 +121,6 @@ currently selected song.
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "songs": [
     "Sleep Baby Sleep",
     "Hour Glass",
@@ -170,7 +177,6 @@ Names may be mixed with numeric IDs:
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "day": "monday",
   "time": "19:30",
   "steps": [
@@ -184,7 +190,6 @@ Names may be mixed with numeric IDs:
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "day": "monday",
   "time": "19:30",
   "steps": [
@@ -213,7 +218,6 @@ a day or set it to `null` to disable that day.
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "monday": "07:00",
   "tuesday": "07:00",
   "wednesday": "07:00",
@@ -231,7 +235,6 @@ a day or set it to `null` to disable that day.
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "monday": "19:30",
   "tuesday": "19:30",
   "wednesday": "19:30",
@@ -254,7 +257,6 @@ service calls.
 
 ```json
 {
-  "device_id": "lumalou_device_id",
   "monday": "ACTIVE",
   "tuesday": "ACTIVE",
   "wednesday": "ACTIVE",

@@ -11,7 +11,7 @@ from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import service
 
 from lumalou import Alarm, NapDuration, Song, commands
 
@@ -176,7 +176,7 @@ def _parse_routine_task(value: Any) -> int:
     raise ServiceValidationError(f"Unknown routine task: {value}")
 
 
-def _resolve_coordinators(
+async def _async_resolve_coordinators(
     hass: HomeAssistant, call: ServiceCall
 ) -> list[LumalouCoordinator]:
     """Resolve target Lumalou coordinators from a service call."""
@@ -184,27 +184,19 @@ def _resolve_coordinators(
     if not coordinators:
         raise ServiceValidationError("No Lumalou devices are configured.")
 
-    device_ids = call.data.get("device_id")
-    if not device_ids:
+    if not any(call.data.get(key) for key in cv.TARGET_SERVICE_FIELDS):
         if len(coordinators) == 1:
             return list(coordinators.values())
         raise ServiceValidationError(
-            "Multiple Lumalou devices are configured; specify a target device."
+            "Multiple Lumalou devices are configured; specify a target."
         )
 
-    if isinstance(device_ids, str):
-        device_ids = [device_ids]
-
-    dev_reg = dr.async_get(hass)
-    resolved: list[LumalouCoordinator] = []
-    for device_id in device_ids:
-        device = dev_reg.async_get(device_id)
-        if device is None:
-            continue
-        for entry_id in device.config_entries:
-            if entry_id in coordinators and coordinators[entry_id] not in resolved:
-                resolved.append(coordinators[entry_id])
-
+    entry_ids = await service.async_extract_config_entry_ids(call)
+    resolved = [
+        coordinators[entry_id]
+        for entry_id in entry_ids
+        if entry_id in coordinators
+    ]
     if not resolved:
         raise ServiceValidationError("No matching Lumalou device found for target.")
     return resolved
@@ -212,11 +204,8 @@ def _resolve_coordinators(
 
 def _weekly_times_schema() -> vol.Schema:
     """Build a schema accepting optional per-day times (Sunday first)."""
-    return vol.Schema(
-        {
-            vol.Optional("device_id"): vol.Any(str, [str]),
-            **{vol.Optional(day): vol.Any(None, str) for day in _DAYS},
-        }
+    return cv.make_entity_service_schema(
+        {vol.Optional(day): vol.Any(None, str) for day in _DAYS}
     )
 
 
@@ -226,7 +215,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_set_playlist(call: ServiceCall) -> None:
         songs = [_parse_song_id(item) for item in call.data["songs"]]
         command = commands.set_music_playlist(songs)
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     async def handle_set_day_routine(call: ServiceCall) -> None:
@@ -240,32 +229,32 @@ def _register_services(hass: HomeAssistant) -> None:
             command = commands.set_day_routine(day, time_tuple, steps)
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     async def handle_set_r2r_times(call: ServiceCall) -> None:
         times = [_parse_time_tuple(call.data.get(day)) for day in _DAYS]
         command = commands.set_r2r_times(times)
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     async def handle_set_sleepy_times(call: ServiceCall) -> None:
         times = [_parse_time_tuple(call.data.get(day)) for day in _DAYS]
         command = commands.set_sleepy_times(times)
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     async def handle_set_r2r_alarms(call: ServiceCall) -> None:
         per_day = [_parse_alarm(call.data.get(day, Alarm.INACTIVE)) for day in _DAYS]
         sfx = _parse_sfx(call.data.get("sfx", 0))
         command = commands.set_r2r_alarms(per_day, sfx)
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     async def handle_nap(call: ServiceCall) -> None:
         duration = _parse_nap_duration(call.data["duration"])
         command = commands.start_nap(duration)
-        for coordinator in _resolve_coordinators(hass, call):
+        for coordinator in await _async_resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
 
     if not hass.services.has_service(DOMAIN, _SERVICE_SET_PLAYLIST):
@@ -273,9 +262,8 @@ def _register_services(hass: HomeAssistant) -> None:
             DOMAIN,
             _SERVICE_SET_PLAYLIST,
             handle_set_playlist,
-            schema=vol.Schema(
+            schema=cv.make_entity_service_schema(
                 {
-                    vol.Optional("device_id"): vol.Any(str, [str]),
                     vol.Required("songs"): vol.All(list, vol.Length(max=12)),
                 }
             ),
@@ -286,9 +274,8 @@ def _register_services(hass: HomeAssistant) -> None:
             DOMAIN,
             _SERVICE_SET_DAY_ROUTINE,
             handle_set_day_routine,
-            schema=vol.Schema(
+            schema=cv.make_entity_service_schema(
                 {
-                    vol.Optional("device_id"): vol.Any(str, [str]),
                     vol.Required("day"): vol.In(_DAYS),
                     vol.Optional("time"): vol.Any(None, str),
                     vol.Required("steps"): [
@@ -319,9 +306,8 @@ def _register_services(hass: HomeAssistant) -> None:
             DOMAIN,
             _SERVICE_SET_R2R_ALARMS,
             handle_set_r2r_alarms,
-            schema=vol.Schema(
+            schema=cv.make_entity_service_schema(
                 {
-                    vol.Optional("device_id"): vol.Any(str, [str]),
                     **{
                         vol.Optional(day, default="INACTIVE"): vol.Any(int, str)
                         for day in _DAYS
@@ -336,9 +322,8 @@ def _register_services(hass: HomeAssistant) -> None:
             DOMAIN,
             _SERVICE_NAP,
             handle_nap,
-            schema=vol.Schema(
+            schema=cv.make_entity_service_schema(
                 {
-                    vol.Optional("device_id"): vol.Any(str, [str]),
                     vol.Required("duration"): vol.Any(int, str),
                 }
             ),

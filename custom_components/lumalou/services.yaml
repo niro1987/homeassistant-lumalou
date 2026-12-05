@@ -1,15 +1,10 @@
 set_music_playlist:
   name: Set music playlist
   description: Configure the custom music playlist (up to 12 songs).
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to configure.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     songs:
       name: Songs
       description: List of song names (e.g. Sleep Baby Sleep, Pink Noise) or numeric IDs (1-18). Enum names such as SLEEP_BABY_SLEEP and PINK_NOISE are also accepted.
@@ -24,15 +19,10 @@ set_music_playlist:
 set_day_routine:
   name: Set day routine
   description: Configure a bedtime routine for a specific day of the week.
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to configure.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     day:
       name: Day
       description: Day of the week.
@@ -67,15 +57,10 @@ set_day_routine:
 set_ready_to_rise_times:
   name: Set Ready to Rise times
   description: Set the weekly Ready to Rise wake times. Omit a day to disable it.
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to configure.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     sunday:
       name: Sunday
       selector:
@@ -108,15 +93,10 @@ set_ready_to_rise_times:
 set_sleepy_times:
   name: Set Sleepy times
   description: Set the weekly Sleepy times. Omit a day to disable it.
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to configure.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     sunday:
       name: Sunday
       selector:
@@ -149,15 +129,10 @@ set_sleepy_times:
 set_ready_to_rise_alarms:
   name: Set Ready to Rise alarms
   description: Configure the Ready to Rise alarm mode for each day of the week and the alarm sound effect.
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to configure.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     sunday:
       name: Sunday
       default: INACTIVE
@@ -304,15 +279,10 @@ set_ready_to_rise_alarms:
 nap:
   name: Nap
   description: Start a nap timer using one of the website's preset durations.
+  target:
+    device:
+      integration: lumalou
   fields:
-    device_id:
-      name: Device
-      description: Choose the Lumalou device or devices to control.
-      required: false
-      selector:
-        device:
-          integration: lumalou
-          multiple: true
     duration:
       name: Duration
       description: Nap timer duration in minutes.
