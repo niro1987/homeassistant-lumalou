@@ -55,12 +55,12 @@ set_day_routine:
         time:
     steps:
       name: Steps
-      description: List of routine steps, where each step is a list of task IDs (1-11), up to 12 tasks total.
+      description: List of routine steps, where each step is a list of task names or IDs (1-11), up to 12 tasks total.
       required: true
       example:
-        - [1]
-        - [3]
-        - [6]
+        - ["GET_DRESSED"]
+        - ["BRUSH_TEETH"]
+        - ["MEAL"]
       selector:
         object:
 
@@ -278,11 +278,25 @@ set_ready_to_rise_alarms:
             - AFTER_105
             - AFTER_120
     sfx:
-      name: Sound effect ID
-      description: Alarm sound effect ID (0-15).
-      default: 0
+      name: Alarm sound
+      description: Select one of the 16 alarm sounds.
+      default: Alarm 1
       selector:
-        number:
-          min: 0
-          max: 15
-          mode: box
+        select:
+          options:
+            - Alarm 1
+            - Alarm 2
+            - Alarm 3
+            - Alarm 4
+            - Alarm 5
+            - Alarm 6
+            - Alarm 7
+            - Alarm 8
+            - Alarm 9
+            - Alarm 10
+            - Alarm 11
+            - Alarm 12
+            - Alarm 13
+            - Alarm 14
+            - Alarm 15
+            - Alarm 16

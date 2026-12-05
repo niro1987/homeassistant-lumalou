@@ -41,6 +41,18 @@ _SWITCHES: tuple[LumalouSwitchDescription, ...] = (
             ClockFormat(state["clockFormat"]),
         ),
     ),
+    LumalouSwitchDescription(
+        key="routineModeStatus",
+        name="Routine mode",
+        unique_suffix="routine_mode",
+        command_fn=lambda _state, on: commands.set_routine_status(on),
+    ),
+    LumalouSwitchDescription(
+        key="ready2RiseStatus",
+        name="Ready to Rise",
+        unique_suffix="ready_to_rise",
+        command_fn=lambda _state, on: commands.set_r2r_status(on),
+    ),
 )
 
 

@@ -14,12 +14,235 @@ The integration adds:
   **Clock format** selector (12-hour AM/PM or 24-hour), and **Sync clock**
   button. The clock also syncs automatically on every BLE connection and every
   hour while connected, reapplying the saved clock format each time.
+- **Schedule switches**: **Routine mode** enables automatic routine starts, and
+  **Ready to Rise** controls the device's Ready-to-Rise status.
 - **Services**: `lumalou.set_music_playlist`, `lumalou.set_day_routine`,
   `lumalou.set_ready_to_rise_times`, `lumalou.set_sleepy_times`, and
   `lumalou.set_ready_to_rise_alarms` for configuring playlists, daily routines,
   and weekly schedules.
 
 This project is independent and is not affiliated with or endorsed by Mattel or Fisher-Price.
+
+## Entities
+
+- `light.*`: Turn the Lumalou cloud backlight on or off and set its brightness
+  from `0` to `255`. Brightness is sent to the Lumalou as a value from `0` to
+  `9`.
+- `select.*`: Choose the backlight color, 12-hour or 24-hour clock format, and
+  the backlight duration (`1`, `15`, `30`, `60`, or `90` minutes, or
+  continuous). Light duration is disabled by default.
+- `media_player.*`: Play or stop audio, select an audio source, and set volume
+  from `0` to `100%`.
+- `number.*`: Set clock brightness from `0` to `9`.
+- `switch.*`: Turn the clock display, Routine mode, and Ready to Rise on or off.
+- `button.*`: Synchronize the Lumalou clock with Home Assistant's current time.
+- `sensor.*`: Report the Lumalou's current operation mode.
+
+Entity names include the Lumalou device name. Use Home Assistant's **Developer
+Tools → States** or **Entities** page to find the exact entity IDs.
+
+The schedule services configure times and routine steps; the switches control
+whether the corresponding device modes are enabled. A scheduled routine starts
+automatically only while **Routine mode** is on. **Ready to Rise** controls the
+separate Ready-to-Rise status; the Ready-to-Rise time and alarm services still
+configure their schedules independently.
+
+## Service usage
+
+The Lumalou services accept a `device_id` when more than one Lumalou is
+configured. Use the Device ID shown on the Lumalou device page. If only one
+Lumalou is configured, `device_id` may be omitted.
+
+The examples below show JSON-compatible `data` payloads. Replace
+`"lumalou_device_id"` with an actual Home Assistant device ID, or remove
+`device_id` for a single-device setup.
+
+### Set a music playlist
+
+`lumalou.set_music_playlist` accepts up to 12 song names or numeric IDs from
+`1` to `18`.
+
+| ID | Song name |
+|---:|---|
+| 1 | `SLEEP_BABY_SLEEP` |
+| 2 | `HOUR_GLASS` |
+| 3 | `FRERE_JACQUES` |
+| 4 | `HOW_LOVELY_THE_EVENING` |
+| 5 | `TARREGA_LAGRIMA` |
+| 6 | `WHATS_THE_MATTER_DEAR` |
+| 7 | `SUO_GAN` |
+| 8 | `WATER_COLOR_DREAMS` |
+| 9 | `DANCE_OF_THE_JELLYFISH` |
+| 10 | `INSIDE_THE_BUBBLE` |
+| 11 | `PAPER_KITES` |
+| 12 | `CRICKETS_IN_SPACE` |
+| 13 | `PINK_NOISE` |
+| 14 | `OCEAN` |
+| 15 | `RAIN` |
+| 16 | `BROWN_NOISE` |
+| 17 | `NATURE` |
+| 18 | `HIGHWAY` |
+
+`NO_SONG` is ID `0`, but it cannot be added to a playlist; it represents no
+currently selected song.
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "songs": [
+    "SLEEP_BABY_SLEEP",
+    "HOUR_GLASS",
+    "PINK_NOISE"
+  ]
+}
+```
+
+Names are matched case-insensitively and may use spaces or underscores. The
+following payload uses numeric IDs instead:
+
+```json
+{
+  "songs": [1, 2, 3]
+}
+```
+
+The media player's **source** selector chooses an audio mode, not an individual
+song. To play tracks configured here, select **Custom Playlist** as the media
+player source after setting the playlist. Individual songs such as `SUO_GAN`
+are not selectable as media-player sources.
+
+### Set a day routine
+
+`lumalou.set_day_routine` accepts a lower-case weekday, an optional start time,
+and routine steps. Each step is an array containing task names or task IDs from
+`1` to `11`. The complete routine may contain up to 12 tasks.
+
+| Task ID | Routine task |
+|---:|---|
+| 0 | No task / empty slot |
+| 1 | Get dressed |
+| 2 | Wash up |
+| 3 | Brush teeth |
+| 4 | Bathroom |
+| 5 | Backpack |
+| 6 | Meal |
+| 7 | Story |
+| 8 | Tidy up |
+| 9 | Heart |
+| 10 | Swirl |
+| 11 | Star |
+
+Task names are case-insensitive and may use spaces, hyphens, or underscores.
+For example, `HEART`, `heart`, `HEARTH`, `Get dressed`, and `GET-DRESSED` are
+accepted. `HEARTH` is accepted as an alias for `HEART`.
+
+Each outer array entry is one numbered routine step. If a step contains more
+than one task ID, those tasks are assigned to the same step. For example,
+`[[1, 2], [3], [6]]` creates step 1 with **Get dressed** and **Wash up**, then
+step 2 with **Brush teeth**, and step 3 with **Meal**.
+
+Names may be mixed with numeric IDs:
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "day": "monday",
+  "time": "19:30",
+  "steps": [
+    ["GET_DRESSED"],
+    ["BRUSH_TEETH"],
+    ["HEARTH"],
+    ["STAR"]
+  ]
+}
+```
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "day": "monday",
+  "time": "19:30",
+  "steps": [
+    [1],
+    [3],
+    [6]
+  ]
+}
+```
+
+To remove the scheduled start time while keeping the routine steps, omit `time`
+or set it to `null`:
+
+```json
+{
+  "day": "monday",
+  "time": null,
+  "steps": [[1], [3], [6]]
+}
+```
+
+### Set Ready to Rise times
+
+`lumalou.set_ready_to_rise_times` sets the weekly Ready to Rise wake time. Omit
+a day or set it to `null` to disable that day.
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "monday": "07:00",
+  "tuesday": "07:00",
+  "wednesday": "07:00",
+  "thursday": "07:00",
+  "friday": "07:00",
+  "saturday": "08:30",
+  "sunday": null
+}
+```
+
+### Set Sleepy times
+
+`lumalou.set_sleepy_times` sets the weekly Sleepy time. Times use 24-hour
+`HH:MM` format; omitted or `null` values disable a day.
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "monday": "19:30",
+  "tuesday": "19:30",
+  "wednesday": "19:30",
+  "thursday": "19:30",
+  "friday": "20:00",
+  "saturday": "20:00",
+  "sunday": "19:30"
+}
+```
+
+### Set Ready to Rise alarms
+
+`lumalou.set_ready_to_rise_alarms` configures the alarm mode for each weekday
+and the alarm sound effect. Supported modes are `INACTIVE`, `ACTIVE`, and
+`AFTER_1` through `AFTER_120`, in 15-minute increments after `AFTER_1`. In
+Home Assistant, choose the alarm sound from the **Alarm sound** dropdown
+(`Alarm 1`–`Alarm 16`). These names identify the 16 sound slots; the integration
+maps them to IDs `0`–`15` (`Alarm 1` is ID `0`). Numeric IDs remain accepted in
+service calls.
+
+```json
+{
+  "device_id": "lumalou_device_id",
+  "monday": "ACTIVE",
+  "tuesday": "ACTIVE",
+  "wednesday": "ACTIVE",
+  "thursday": "ACTIVE",
+  "friday": "ACTIVE",
+  "saturday": "AFTER_30",
+  "sunday": "INACTIVE",
+  "sfx": "Alarm 4"
+}
+```
+
+Omitted weekdays default to `INACTIVE`, and omitted `sfx` defaults to
+`"Alarm 1"` (ID `0`).
 
 ## Debug logging
 

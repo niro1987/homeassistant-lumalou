@@ -31,6 +31,21 @@ PLATFORMS = (
 )
 
 _DAYS = commands.DAYS
+_ROUTINE_TASK_NAMES = {
+    "GET_DRESSED": 1,
+    "WASH_UP": 2,
+    "BRUSH_TEETH": 3,
+    "BATHROOM": 4,
+    "BACKPACK": 5,
+    "MEAL": 6,
+    "STORY": 7,
+    "TIDY_UP": 8,
+    "HEART": 9,
+    "HEARTH": 9,
+    "SWIRL": 10,
+    "STAR": 11,
+}
+_SFX_OPTIONS = {f"ALARM {sfx + 1}": sfx for sfx in range(16)}
 
 _SERVICE_SET_PLAYLIST = "set_music_playlist"
 _SERVICE_SET_DAY_ROUTINE = "set_day_routine"
@@ -82,6 +97,45 @@ def _parse_alarm(value: Any) -> Alarm:
         if normalized in Alarm.__members__:
             return Alarm[normalized]
     raise ServiceValidationError(f"Unknown alarm value: {value}")
+
+
+def _parse_sfx(value: Any) -> int:
+    """Parse an alarm sound name or its numeric ID."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        if 0 <= value <= 15:
+            return value
+        raise ServiceValidationError(
+            f"Alarm sound effect ID must be between 0 and 15, got {value}"
+        )
+    if isinstance(value, str):
+        normalized = value.strip().upper().replace("_", " ")
+        if normalized in _SFX_OPTIONS:
+            return _SFX_OPTIONS[normalized]
+        if normalized.isdigit():
+            return _parse_sfx(int(normalized))
+    raise ServiceValidationError(f"Unknown alarm sound effect: {value}")
+
+
+def _parse_routine_task(value: Any) -> int:
+    """Parse a routine task integer ID or supported task name."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        if 1 <= value <= 11:
+            return value
+        raise ServiceValidationError(
+            f"Routine task ID must be between 1 and 11, got {value}"
+        )
+    if isinstance(value, str):
+        normalized = value.strip().upper().replace("-", "_").replace(" ", "_")
+        if normalized.isdigit():
+            task_id = int(normalized)
+            if 1 <= task_id <= 11:
+                return task_id
+            raise ServiceValidationError(
+                f"Routine task ID must be between 1 and 11, got {value}"
+            )
+        if normalized in _ROUTINE_TASK_NAMES:
+            return _ROUTINE_TASK_NAMES[normalized]
+    raise ServiceValidationError(f"Unknown routine task: {value}")
 
 
 def _resolve_coordinators(
@@ -140,7 +194,10 @@ def _register_services(hass: HomeAssistant) -> None:
     async def handle_set_day_routine(call: ServiceCall) -> None:
         day = call.data["day"].lower()
         time_tuple = _parse_time_tuple(call.data.get("time"))
-        steps = call.data["steps"]
+        steps = [
+            [_parse_routine_task(task) for task in step]
+            for step in call.data["steps"]
+        ]
         try:
             command = commands.set_day_routine(day, time_tuple, steps)
         except ValueError as err:
@@ -162,7 +219,7 @@ def _register_services(hass: HomeAssistant) -> None:
 
     async def handle_set_r2r_alarms(call: ServiceCall) -> None:
         per_day = [_parse_alarm(call.data.get(day, Alarm.INACTIVE)) for day in _DAYS]
-        sfx = call.data.get("sfx", 0)
+        sfx = _parse_sfx(call.data.get("sfx", 0))
         command = commands.set_r2r_alarms(per_day, sfx)
         for coordinator in _resolve_coordinators(hass, call):
             await coordinator.async_send_sequence(command, refresh=False)
@@ -191,7 +248,7 @@ def _register_services(hass: HomeAssistant) -> None:
                     vol.Required("day"): vol.In(_DAYS),
                     vol.Optional("time"): vol.Any(None, str),
                     vol.Required("steps"): [
-                        [vol.All(vol.Coerce(int), vol.Range(min=1, max=11))]
+                        [vol.Any(int, str)]
                     ],
                 }
             ),
@@ -225,9 +282,7 @@ def _register_services(hass: HomeAssistant) -> None:
                         vol.Optional(day, default="INACTIVE"): vol.Any(int, str)
                         for day in _DAYS
                     },
-                    vol.Optional("sfx", default=0): vol.All(
-                        vol.Coerce(int), vol.Range(min=0, max=15)
-                    ),
+                    vol.Optional("sfx", default="Alarm 1"): vol.Any(int, str),
                 }
             ),
         )
